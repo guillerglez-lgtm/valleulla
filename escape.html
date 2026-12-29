@@ -233,8 +233,8 @@ function intro(){
       <div><b>O reloxo corre</b>Cada erro suma ${PEN_ERR} segundos; cada pista, ${PEN_HINT}.</div>
       <div><b>Partidas novas</b>As preguntas cambian en cada partida.</div>
     </div>
-    <label class="tn" for="team">Nome do equipo (opcional)</label>
-    <input id="team" maxlength="40" placeholder="Por exemplo: As troitas do Ulla">
+    <label class="tn" for="team">O teu nome (opcional)</label>
+    <input id="team" maxlength="40" placeholder="Escribe o teu nome">
     <div class="tools"><button class="btn" id="go">Comezar a viaxe</button>${best?`<span style="color:var(--muted)">Mellor tempo neste dispositivo: <b>${fmt(best.t)}</b>${best.team?' ('+esc(best.team)+')':''}</span>`:''}</div>
   </div><div><img src="tiles/alta/base.jpg" alt="Mapa ilustrado da zona onde nace o Ulla"></div></div>`;
   $('#go').onclick=start;
@@ -326,10 +326,10 @@ function finalKm(){
 function theEnd(){
   const t=elapsed(); let best=null, rec=false;
   try{ best=JSON.parse(localStorage.getItem('ulla-escape-best')||'null'); rec=!best||t<best.t; if(rec) localStorage.setItem('ulla-escape-best',JSON.stringify({t,team:S.team})); }catch(e){}
-  const stars=S.err+S.hints<=4?'Mariñeiro experto do Ulla':S.err+S.hints<=10?'Boa navegante do Ulla':'Pinga persistente';
+  const stars=S.err+S.hints<=4?'Experto do Ulla':S.err+S.hints<=10?'Bo navegante do Ulla':'Pinga persistente';
   window.scrollTo({top:0});
   $('#card').innerHTML=`<div class="gate"><div class="big">🌊</div>
-    <h1>${S.team?esc(S.team)+', chegastes':'Chegaches'} ao mar!</h1>
+    <h1>${S.team?esc(S.team)+', chegaches':'Chegaches'} ao mar!</h1>
     <p class="lead" style="margin:0 auto">A pinga que naceu en Olveda xa é parte da ría de Arousa. Abriches as ${Z.length} comportas do Ulla.</p>
     <div class="score"><div><b>${fmt(t)}</b><span>Tempo total</span></div><div><b>${S.err}</b><span>Erros</span></div><div><b>${S.hints}</b><span>Pistas</span></div></div>
     <p><b>${stars}</b>${rec?' · Novo mellor tempo neste dispositivo!':best?` · Mellor tempo neste dispositivo: ${fmt(best.t)}`:''}</p>

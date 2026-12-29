@@ -179,6 +179,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 #card .x{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(15,46,61,.8);color:#fff;cursor:pointer;z-index:2;display:grid;place-items:center}
 
 /* menú lateral: completo, reducido ou oculto (ordenador) */
+#sideTab{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:9;align-items:center;gap:6px;border:1px solid var(--line);border-left:0;background:var(--deep);color:#f6efdc;border-radius:0 12px 12px 0;padding:14px 12px 14px 10px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25);writing-mode:vertical-rl}
+#sideTab:hover{filter:brightness(1.2)}
 .stools{display:none;gap:6px;justify-content:flex-end;margin:-4px 0 6px}
 .stools button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 9px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .stools button:hover{border-color:var(--blue);color:var(--blue)}
@@ -201,6 +203,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   body.side-off{--side:0px}
   body.side-off #side{display:none}
   body.side-off #menuBtn{display:inline-grid}
+  body.side-off #sideTab{display:flex}
 }
 body.maxi #help{display:none}
 body.maxi #zfs{background:var(--deep);color:#fff}
@@ -261,6 +264,7 @@ body.maxi #zfs{background:var(--deep);color:#fff}
     <div id="zoneExtra"></div>
   </aside>
   <main id="stage" aria-label="Mapa">
+    <button id="sideTab" title="Mostrar o menú">Mostrar menú »</button>
     <div id="world"></div>
     <div id="zhead"></div>
     <div id="tip"></div>
@@ -422,14 +426,15 @@ $('#backBtn').onclick=back; $('#homeBtn').onclick=()=>goGal(true);
 
 /* estado do menú lateral no ordenador */
 const DESK=matchMedia('(min-width:981px)');
-let sideMode='full'; try{sideMode=localStorage.getItem('ulla-side')||'full'}catch(_){}
-function setSide(m,save=true){ sideMode=m; document.body.classList.toggle('side-mini',m==='mini'); document.body.classList.toggle('side-off',m==='off');
+let sideMode='full', lastOpen='full'; try{sideMode=localStorage.getItem('ulla-side')||'full'}catch(_){}
+function setSide(m,save=true){ if(m!=='off') lastOpen=m; sideMode=m; document.body.classList.toggle('side-mini',m==='mini'); document.body.classList.toggle('side-off',m==='off');
   const t=$('#stools'); if(t) t.innerHTML=m==='full'?'<button data-side="mini" title="Reducir o menú">« Reducir menú</button>':'<button data-side="full" title="Ampliar o menú">Ampliar »</button><button data-side="off" title="Ocultar o menú">Ocultar «</button>';
   if(save){try{localStorage.setItem('ulla-side',m)}catch(_){}}
   setTimeout(()=>{dispatchEvent(new Event('resize')); if(save&&typeof fitScene==='function') fitScene(true);},240); }
 $('#stools').addEventListener('click',e=>{const b=e.target.closest('[data-side]'); if(b) setSide(b.dataset.side);});
 setSide(sideMode==='off'?'mini':sideMode,false);
-$('#menuBtn').onclick=()=>{ if(DESK.matches){ setSide(sideMode==='off'?'mini':'off'); } else document.body.classList.toggle('menu'); };
+$('#sideTab').addEventListener('pointerdown',e=>e.stopPropagation()); $('#sideTab').onclick=e=>{e.stopPropagation(); setSide(lastOpen);};
+$('#menuBtn').onclick=()=>{ if(DESK.matches){ setSide(sideMode==='off'?lastOpen:'off'); } else document.body.classList.toggle('menu'); };
 
 $('#scrim').onclick=()=>document.body.classList.remove('menu');
 addEventListener('resize',()=>{V=clampV(V);apply()});

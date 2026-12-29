@@ -630,7 +630,7 @@ function crList(p){
   return crs;
 }
 function openCredits(){
-  closeCard(); cardMode='credits';
+  closeCard(); cardMode='credits'; document.body.classList.remove('menu');
   let h=XBTN+`<div class="bd"><div class="kind">Créditos</div><h3>Fotos e fontes</h3><p>Os mapas ilustrados e os textos son de elaboración propia para este proxecto. As fotos teñen distintas procedencias: fotos propias e achegadas para o mapa, fotos libres de Wikimedia Commons (coa súa licenza) e fotos doutras webs, que se citan coa súa fonte. Toca o nome dun lugar para abrir a súa ficha.</p>`;
   for(const z of B.zones){
     const ps=z.pois.filter(p=>p.img&&p.img.length).sort((a,b)=>a.n.localeCompare(b.n,'gl'));

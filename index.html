@@ -210,11 +210,13 @@ body.maxi #zfs{background:var(--deep);color:#fff}
 
 /* rutas */
 .rlist{display:flex;flex-direction:column;gap:6px}
-.rbtn{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer}
+.rbtn{position:relative;display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer}
 .rbtn:hover{border-color:var(--blue)}
 .rbtn.cur{border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,94,145,.18)}
 .rbtn .ri{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#005E91;color:#fff}
 .rbtn.pe .ri{background:#58B888}
+.rbtn .rx{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#0F2E3D;color:#fff;font-size:20px;line-height:1;font-weight:700}
+.rbtn .rx:hover{background:#c0392b}
 .rbtn .ri svg{width:20px;height:20px}
 .rbtn b{display:block;font-weight:700;line-height:1.2}
 .rbtn small{color:var(--muted);font-size:13px}
@@ -644,6 +646,7 @@ function setMun(sl,anim){
   world.querySelectorAll('.munhot').forEach(p=>p.classList.toggle('cur',p.dataset.munhot===sl));
   if(!sl){ L.innerHTML=''; if(anim){const v=fitRect(0,0,z.W,z.H,14); go(v);} setHash(scene); return }
   const m=z.muns.find(x=>x.s===sl); if(!m) return;
+  if(curRoute){ const r=RB[curRoute]; if(!(r.stops||[]).some(st=>PB[st.id]&&PB[st.id].c.includes(m.n))){ const wc=cardMode==='route'; clearRoute(); if(wc) closeCard(); } }
   L.innerHTML=`<path class="mask" d="M-4000,-4000 H${z.W+4000} V${z.H+4000} H-4000 Z ${m.d}"/><path class="munline" d="${m.d}"/>`;
   if(anim){let [x0,y0,x1,y1]=m.bbox; const mw=z.W*.26, mh=z.H*.26;
     if(x1-x0<mw){const c=(x0+x1)/2; x0=c-mw/2; x1=c+mw/2;} if(y1-y0<mh){const c=(y0+y1)/2; y0=c-mh/2; y1=c+mh/2;}
@@ -772,7 +775,7 @@ function fmtMin(m){const h=Math.floor(m/60),r=m%60; return h?`${h} h ${String(r)
 function routesHTML(zid){
   const rs=RUTAS.filter(r=>r.z===zid); if(!rs.length) return '';
   let x=`<h2>Rutas para saídas</h2><div class="rlist">`;
-  for(const r of rs) x+=`<button class="rbtn ${r.tipo}${curRoute===r.id?' cur':''}" data-route="${r.id}"><span class="ri">${r.tipo==='pe'?IPE:ICAR}</span><span><b>${esc(r.t)}</b><small>${esc(r.sub)}${r.km?` · ${r.km} km`:''}</small></span></button>`;
+  for(const r of rs) x+=`<button class="rbtn ${r.tipo}${curRoute===r.id?' cur':''}" data-route="${r.id}" aria-pressed="${curRoute===r.id}" title="${curRoute===r.id?'Quitar a ruta do mapa':'Ver a ruta no mapa'}"><span class="ri">${r.tipo==='pe'?IPE:ICAR}</span><span><b>${esc(r.t)}</b><small>${esc(r.sub)}${r.km?` · ${r.km} km`:''}</small></span>${curRoute===r.id?'<span class="rx" aria-hidden="true">×</span>':''}</button>`;
   return x+`</div>`;
 }
 function drawRoute(r){
@@ -784,7 +787,8 @@ function drawRoute(r){
   L.innerHTML=h;
   L.querySelectorAll('.rstop').forEach(g=>g.addEventListener('click',e=>{e.stopPropagation(); openCard(g.dataset.poi,false);}));
 }
-function clearRoute(){ curRoute=null; const L=$('#routelayer'); if(L) L.innerHTML=''; document.querySelectorAll('.rbtn.cur').forEach(b=>b.classList.remove('cur')); }
+function markRouteBtns(){ document.querySelectorAll('.rbtn').forEach(b=>{ const on=b.dataset.route===curRoute; b.classList.toggle('cur',on); b.setAttribute('aria-pressed',on); b.title=on?'Quitar a ruta do mapa':'Ver a ruta no mapa'; let x=b.querySelector('.rx'); if(on&&!x){ x=document.createElement('span'); x.className='rx'; x.setAttribute('aria-hidden','true'); x.textContent='×'; b.appendChild(x);} if(!on&&x) x.remove(); }); }
+function clearRoute(){ curRoute=null; const L=$('#routelayer'); if(L) L.innerHTML=''; markRouteBtns(); }
 function fitRoute(r){
   let xs=[],ys=[]; (r.line||[]).forEach(p=>{xs.push(p[0]);ys.push(p[1])}); (r.stops||[]).forEach(s=>{const p=PB[s.id]; if(p){xs.push(p.x);ys.push(p.y)}});
   if(r.start_xy){ xs.push(r.start_xy[0]); ys.push(r.start_xy[1]); }
@@ -801,7 +805,7 @@ function openRoute(id,fit=true){
   if(scene!==r.z){ goZone(r.z,null); setTimeout(()=>openRoute(id,fit),520); return; }
   if(curMun){ setMun(null,false); }
   curRoute=id; drawRoute(r);
-  document.querySelectorAll('.rbtn').forEach(b=>b.classList.toggle('cur',b.dataset.route===id));
+  markRouteBtns();
   closeCard(); cardMode='route'; document.body.classList.remove('menu');
   let h=XBTN+`<div class="bd"><div class="kind">${r.tipo==='pe'?'Ruta a pé recomendada':'Ruta en coche ou autocar'}</div><h3>${esc(r.t)}</h3><p style="margin:2px 0 8px;color:var(--muted)">${esc(r.sub)}</p><p>${esc(r.intro)}</p>`;
   if(r.tipo==='coche'){ const vis=r.stops.reduce((a,s)=>a+(s.v||0),0);
@@ -814,13 +818,14 @@ function openRoute(id,fit=true){
   }
   if(r.tips&&r.tips.length) h+=`<h4 style="margin:10px 0 0">Consellos</h4><ul class="rtips">${r.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   h+=`<p style="font-size:12.5px;color:var(--muted);margin-top:10px">${r.tipo==='coche'?'Quilómetros e tempos de condución aproximados, calculados con OpenStreetMap. Os tempos de visita son orientativos.':`Datos da ruta: <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(r.srcn)}</a>.`}</p>`;
-  h+=`<div class="acts"><a class="web" href="${gmapsURL(r)}" target="_blank" rel="noopener">${r.tipo==='pe'?'Punto de saída no GPS ↗':'Abrir a ruta no GPS ↗'}</a><button onclick="sharePlace()">Compartir ligazón</button><button onclick="clearRoute();closeCard()">Quitar a ruta</button></div>`;
+  h+=`<div class="acts"><a class="web" href="${gmapsURL(r)}" target="_blank" rel="noopener">${r.tipo==='pe'?'Punto de saída no GPS ↗':'Abrir a ruta no GPS ↗'}</a><button onclick="sharePlace()">Compartir ligazón</button><button onclick="hideRoute()">Quitar a ruta</button></div>`;
   h+=`<div class="share" id="shareBox" hidden><input id="shareUrl" readonly aria-label="Ligazón directa a esta ruta"><span id="shareMsg"></span></div></div>`;
   const c=$('#card'); c.innerHTML=h; c.classList.add('on'); c.scrollTop=0;
   setHash('r-'+id);
   if(fit) fitRoute(r);
 }
-window.openRoute=openRoute; window.clearRoute=clearRoute;
+function hideRoute(){ const wasCard=cardMode==='route'; clearRoute(); if(wasCard) closeCard(); setHash(curMun?scene+'-'+curMun:scene); }
+window.openRoute=openRoute; window.clearRoute=clearRoute; window.hideRoute=hideRoute;
 
 /* ---------- side & crumbs ---------- */
 const ZORD=['alta','medio','baixa','final'];
@@ -872,7 +877,7 @@ $('#side').addEventListener('click',e=>{
   const mb=e.target.closest('[data-mun]'); if(mb){ document.body.classList.remove('menu'); if(curMun===mb.dataset.mun){push();setMun(null,true);} else selectMun(mb.dataset.mun); refreshUI(); return }
   const cb=e.target.closest('[data-cat]'); if(cb){const k=cb.dataset.cat; cats.has(k)?cats.delete(k):cats.add(k); applyCats(); refreshUI(); return }
   const pb=e.target.closest('[data-poi]'); if(pb){openCard(pb.dataset.poi,true); return}
-  const rb=e.target.closest('[data-route]'); if(rb){ openRoute(rb.dataset.route); return }
+  const rb=e.target.closest('[data-route]'); if(rb){ if(curRoute===rb.dataset.route){ hideRoute(); } else openRoute(rb.dataset.route); return }
   if(e.target.closest('#artBtn')){ showArt(); }
 });
 function showArt(){const a=B.art; const c=$('#card');

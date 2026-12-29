@@ -241,6 +241,10 @@ body.maxi #zfs{background:var(--deep);color:#fff}
 .rsteps small{display:block;color:var(--muted);font-size:13px}
 .rsteps p{margin:2px 0 0;font-size:14px}
 .rleg{font-size:12px;color:var(--muted);margin:0 0 4px 40px}
+.rsrc{margin:0 0 8px;font-size:14px;background:#e8f4ec;border:1px solid #b9dcc6;border-radius:8px;padding:6px 10px}
+.rsrcbox{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;color:var(--muted)}
+.rsrcbox b{color:var(--ink)}
+.rsrcbox p{margin:4px 0}
 .rtips{margin:6px 0 0;padding-left:18px;font-size:14px}
 .rtips li{margin:3px 0}
 #scrim{display:none}
@@ -807,18 +811,22 @@ function openRoute(id,fit=true){
   curRoute=id; drawRoute(r);
   markRouteBtns();
   closeCard(); cardMode='route'; document.body.classList.remove('menu');
-  let h=XBTN+`<div class="bd"><div class="kind">${r.tipo==='pe'?'Ruta a pé recomendada':'Ruta en coche ou autocar'}</div><h3>${esc(r.t)}</h3><p style="margin:2px 0 8px;color:var(--muted)">${esc(r.sub)}</p><p>${esc(r.intro)}</p>`;
+  let h=XBTN+`<div class="bd"><div class="kind">${r.tipo==='pe'?'Ruta a pé recomendada':'Ruta en coche ou autocar'}</div><h3>${esc(r.t)}</h3><p style="margin:2px 0 8px;color:var(--muted)">${esc(r.sub)}</p>${r.tipo==='pe'?`<p class="rsrc">Ruta oficial publicada por <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(r.srcn)} ↗</a></p>`:''}<p>${esc(r.intro)}</p>`;
   if(r.tipo==='coche'){ const vis=r.stops.reduce((a,s)=>a+(s.v||0),0);
     h+=`<div class="rstats"><div><b>${r.km} km</b><span>Percorrido</span></div><div><b>${fmtMin(r.min)}</b><span>Condución</span></div><div><b>${fmtMin(vis)}</b><span>Visitas</span></div></div>`;
     h+=`<ol class="rsteps">`; r.stops.forEach((s,i)=>{const p=PB[s.id];
-      h+=(i?`<div class="rleg">↓ ${s.km} km · ${fmtMin(s.min)}</div>`:'')+`<li><span class="n">${i+1}</span><div><button onclick="openCard('${s.id}',true)">${esc(p.n)}</button><small>${esc(p.c)} · visita ${fmtMin(s.v)}</small><p>${esc(s.n)}</p></div></li>`;});
+      h+=(i?`<div class="rleg">↓ ${s.km} km · ${fmtMin(s.min)}</div>`:'')+`<li><span class="n">${i+1}</span><div><button onclick="openCard('${s.id}',true)">${esc(p.n)}</button><small>${esc(p.c)} · visita ${fmtMin(s.v)}${p.src?` · <a href="${esc(p.src)}" target="_blank" rel="noopener">fonte ↗</a>`:''}</small><p>${esc(s.n)}</p></div></li>`;});
     h+=`</ol>`;
   } else {
     h+=`<div class="rstats">${r.datos.map(d=>`<div><b>${esc(d[1])}</b><span>${esc(d[0])}</span></div>`).join('')}</div><p><b>Saída:</b> ${esc(r.startn)}</p>`;
   }
   if(r.tips&&r.tips.length) h+=`<h4 style="margin:10px 0 0">Consellos</h4><ul class="rtips">${r.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
-  h+=`<p style="font-size:12.5px;color:var(--muted);margin-top:10px">${r.tipo==='coche'?'Quilómetros e tempos de condución aproximados, calculados con OpenStreetMap. Os tempos de visita son orientativos.':`Datos da ruta: <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(r.srcn)}</a>.`}</p>`;
-  h+=`<div class="acts"><a class="web" href="${gmapsURL(r)}" target="_blank" rel="noopener">${r.tipo==='pe'?'Punto de saída no GPS ↗':'Abrir a ruta no GPS ↗'}</a><button onclick="sharePlace()">Compartir ligazón</button><button onclick="hideRoute()">Quitar a ruta</button></div>`;
+  if(r.tipo==='coche'){ const doms=[]; r.stops.forEach(st=>{const q=PB[st.id]; if(q&&q.src){ try{const d=new URL(q.src).hostname.replace(/^www\./,''); if(!doms.some(x=>x[0]===d)) doms.push([d,q.src]);}catch(_){} }});
+    h+=`<div class="rsrcbox"><b>Fontes</b><p>Itinerario proposto para este mapa unindo lugares da zona. A información de cada parada procede das fontes enlazadas en cada unha${doms.length?': '+doms.map(d=>`<a href="${esc(d[1])}" target="_blank" rel="noopener">${esc(d[0])}</a>`).join(', '):''}.</p><p>Quilómetros e tempos de condución calculados con <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (servizo OSRM); son aproximados. Os tempos de visita son orientativos.</p></div>`;
+  } else {
+    h+=`<div class="rsrcbox"><b>Fonte</b><p>Ruta tomada de <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(r.srcn)}</a>: distancia, duración, dificultade e percorrido segundo esa publicación. Consulta a ficha orixinal antes de saír.</p></div>`;
+  }
+  h+=`<div class="acts">${r.tipo==='pe'?`<a class="web" href="${esc(r.src)}" target="_blank" rel="noopener">Ficha oficial da ruta ↗</a>`:''}<a class="web" href="${gmapsURL(r)}" target="_blank" rel="noopener">${r.tipo==='pe'?'Punto de saída no GPS ↗':'Abrir a ruta no GPS ↗'}</a><button onclick="sharePlace()">Compartir ligazón</button><button onclick="hideRoute()">Quitar a ruta</button></div>`;
   h+=`<div class="share" id="shareBox" hidden><input id="shareUrl" readonly aria-label="Ligazón directa a esta ruta"><span id="shareMsg"></span></div></div>`;
   const c=$('#card'); c.innerHTML=h; c.classList.add('on'); c.scrollTop=0;
   setHash('r-'+id);

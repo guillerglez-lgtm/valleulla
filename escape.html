@@ -109,6 +109,25 @@ label.tn{display:block;font-weight:600;margin:14px 0 6px}
 .score b{display:block;font-family:var(--display);font-size:32px;font-variant-numeric:tabular-nums}
 .score span{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .center{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+
+/* diploma */
+.dipwrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.diploma{position:relative;width:min(860px,100%);aspect-ratio:1.414/1;background:#fffaf0;border:3px solid #005E91;border-radius:6px;box-shadow:0 10px 30px rgba(15,46,61,.18);padding:clamp(14px,3vw,30px);box-sizing:border-box}
+.diploma::before{content:"";position:absolute;inset:clamp(6px,1.2vw,12px);border:1.5px solid #58B888;border-radius:3px;pointer-events:none}
+.dip-in{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.dip-k{font-size:clamp(11px,1.5vw,15px);letter-spacing:.25em;text-transform:uppercase;color:#005E91;font-weight:700}
+.dip-t{font-family:var(--display);font-size:clamp(26px,5vw,52px);font-weight:700;color:#0F2E3D;line-height:1.05;margin:.1em 0}
+.dip-s{font-size:clamp(12px,1.7vw,17px);color:var(--muted)}
+.dip-n{font-family:var(--display);font-style:italic;font-size:clamp(26px,5.2vw,54px);color:#005E91;border-bottom:2px solid #d6c49a;padding:0 .6em .05em;min-width:60%;line-height:1.2}
+.dip-txt{font-size:clamp(13px,1.9vw,19px);max-width:46ch;line-height:1.4}
+.dip-stats{display:flex;gap:clamp(10px,3vw,34px);justify-content:center;font-variant-numeric:tabular-nums}
+.dip-stats b{display:block;white-space:nowrap;word-spacing:normal;font-family:var(--display);font-size:clamp(18px,3.2vw,32px);color:#0F2E3D}
+.dip-stats span{font-size:clamp(9px,1.3vw,12px);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.dip-foot{display:flex;justify-content:space-between;align-items:flex-end;width:100%;font-size:clamp(10px,1.4vw,14px);color:var(--muted)}
+.dip-seal{width:clamp(56px,10vw,96px);height:auto}
+.dip-river{width:70%;height:clamp(18px,3vw,30px)}
+.namebox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.namebox input{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fffaf0;width:min(320px,80vw)}
 @media (max-width:860px){
   .qgrid,.hero{grid-template-columns:minmax(0,1fr)}
   .ord{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -327,14 +346,51 @@ function theEnd(){
   const t=elapsed(); let best=null, rec=false;
   try{ best=JSON.parse(localStorage.getItem('ulla-escape-best')||'null'); rec=!best||t<best.t; if(rec) localStorage.setItem('ulla-escape-best',JSON.stringify({t,team:S.team})); }catch(e){}
   const stars=S.err+S.hints<=4?'Experto do Ulla':S.err+S.hints<=10?'Bo navegante do Ulla':'Pinga persistente';
+  const d=new Date(); const MES=['xaneiro','febreiro','marzo','abril','maio','xuño','xullo','agosto','setembro','outubro','novembro','decembro'];
+  const fecha=`${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`;
+  const hora=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   window.scrollTo({top:0});
-  $('#card').innerHTML=`<div class="gate"><div class="big">🌊</div>
-    <h1>${S.team?esc(S.team)+', chegaches':'Chegaches'} ao mar!</h1>
-    <p class="lead" style="margin:0 auto">A pinga que naceu en Olveda xa é parte da ría de Arousa. Abriches as ${Z.length} comportas do Ulla.</p>
-    <div class="score"><div><b>${fmt(t)}</b><span>Tempo total</span></div><div><b>${S.err}</b><span>Erros</span></div><div><b>${S.hints}</b><span>Pistas</span></div></div>
-    <p><b>${stars}</b>${rec?' · Novo mellor tempo neste dispositivo!':best?` · Mellor tempo neste dispositivo: ${fmt(best.t)}`:''}</p>
-    <div class="center" style="margin-top:14px"><button class="btn" id="again">Xogar outra vez (preguntas novas)</button><a class="btn sec" style="text-decoration:none" href="index.html" target="_blank" rel="noopener">Ver o mapa interactivo ↗</a></div></div>`;
+  const seal=`<svg class="dip-seal" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#58B888" stroke="#0F2E3D" stroke-width="3"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fffaf0" stroke-width="2" stroke-dasharray="4 3"/><path d="M50,22 C60,36 66,46 66,55 A16,16 0 0 1 34,55 C34,46 40,36 50,22Z" fill="#7EC8E3" stroke="#0F2E3D" stroke-width="2.5"/><circle cx="44" cy="54" r="2.6" fill="#0F2E3D"/><circle cx="56" cy="54" r="2.6" fill="#0F2E3D"/><path d="M44,62 Q50,67 56,62" fill="none" stroke="#0F2E3D" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  const river=`<svg class="dip-river" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true"><path d="M5,15 C60,0 90,30 150,15 S240,0 290,15 S360,28 395,12" fill="none" stroke="#7EC8E3" stroke-width="6" stroke-linecap="round"/><path d="M5,15 C60,0 90,30 150,15 S240,0 290,15 S360,28 395,12" fill="none" stroke="#005E91" stroke-width="1.5" stroke-dasharray="2 6"/></svg>`;
+  $('#card').innerHTML=`<div class="dipwrap">
+    <div class="namebox" id="nb"><label for="dipname"><b>Nome no diploma:</b></label><input id="dipname" maxlength="40" placeholder="Escribe o teu nome e apelidos" value="${esc(S.team)}"></div>
+    <div class="diploma" id="dip"><div class="dip-in">
+      <div><div class="dip-k">Xogo de escape · O Ulla, do nacemento ao mar</div><div class="dip-t">Diploma de navegante do Ulla</div><div class="dip-s">Concédese a</div></div>
+      <div class="dip-n" id="dipn">${esc(S.team)||'&nbsp;'}</div>
+      <div class="dip-txt">por percorrer o río Ulla desde o seu nacemento en Olveda ata a ría de Arousa, abrindo as ${Z.length} comportas do río.</div>
+      ${river}
+      <div class="dip-stats"><div><b>${fmt(t)}</b><span>Tempo</span></div><div><b>${S.err}</b><span>Erros</span></div><div><b>${S.hints}</b><span>Pistas</span></div><div><b style="font-size:clamp(14px,2.2vw,22px);font-family:var(--ui)">${stars}</b><span>Rango</span></div></div>
+      <div class="dip-foot"><span>${fecha} · ${hora}</span>${seal}<span>Mapa interactivo<br>O Ulla, do nacemento ao mar</span></div>
+    </div></div>
+    <p style="margin:0;color:var(--muted);text-align:center">${rec?'Novo mellor tempo neste dispositivo! · ':best?`Mellor tempo neste dispositivo: ${fmt(best.t)} · `:''}Fai unha captura de pantalla do diploma para entregala.</p>
+    <div class="center"><button class="btn" id="dl" hidden>Descargar diploma (imaxe)</button><button class="btn sec" id="again">Xogar outra vez</button><a class="btn sec" style="text-decoration:none" href="index.html" target="_blank" rel="noopener">Ver o mapa ↗</a></div></div>`;
+  const inp=$('#dipname'); if(inp) inp.oninput=()=>{ S.team=inp.value.trim(); $('#dipn').innerHTML=esc(S.team)||'&nbsp;'; };
   $('#again').onclick=intro;
+  let framed=true; try{framed=window.self!==window.top}catch(e){}
+  if(!framed){ const b=$('#dl'); b.hidden=false; b.onclick=()=>dipPNG({name:S.team,t,err:S.err,hints:S.hints,stars,fecha,hora}); }
+}
+function dipPNG(o){
+  const W=1754,H=1240,c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  g.fillStyle='#fffaf0'; g.fillRect(0,0,W,H);
+  g.strokeStyle='#005E91'; g.lineWidth=10; g.strokeRect(20,20,W-40,H-40);
+  g.strokeStyle='#58B888'; g.lineWidth=4; g.strokeRect(48,48,W-96,H-96);
+  g.textAlign='center'; const C=W/2;
+  g.fillStyle='#005E91'; g.font='700 30px "Source Sans 3",sans-serif'; g.fillText('XOGO DE ESCAPE · O ULLA, DO NACEMENTO AO MAR',C,150);
+  g.fillStyle='#0F2E3D'; g.font='700 96px Lora,Georgia,serif'; g.fillText('Diploma de navegante do Ulla',C,270);
+  g.fillStyle='#6b5b40'; g.font='34px "Source Sans 3",sans-serif'; g.fillText('Concédese a',C,345);
+  g.fillStyle='#005E91'; g.font='italic 700 100px Lora,Georgia,serif'; g.fillText(o.name||' ',C,480);
+  g.strokeStyle='#d6c49a'; g.lineWidth=3; g.beginPath(); g.moveTo(C-560,505); g.lineTo(C+560,505); g.stroke();
+  g.fillStyle='#2b2418'; g.font='36px "Source Sans 3",sans-serif';
+  g.fillText('por percorrer o río Ulla desde o seu nacemento en Olveda ata a ría de Arousa,',C,590);
+  g.fillText(`abrindo as ${Z.length} comportas do río.`,C,640);
+  g.strokeStyle='#7EC8E3'; g.lineWidth=14; g.lineCap='round'; g.beginPath(); g.moveTo(C-600,720); g.bezierCurveTo(C-350,660,C-250,790,C,720); g.bezierCurveTo(C+250,660,C+350,790,C+600,710); g.stroke();
+  const st=[[fmt(o.t),'TEMPO'],[String(o.err),'ERROS'],[String(o.hints),'PISTAS'],[o.stars,'RANGO']];
+  st.forEach((s,i)=>{const x=C+(i-1.5)*360; g.fillStyle='#0F2E3D'; g.font=(i==3?'700 44px':'700 66px')+' Lora,Georgia,serif'; g.fillText(s[0],x,870); g.fillStyle='#6b5b40'; g.font='600 24px "Source Sans 3",sans-serif'; g.fillText(s[1],x,912);});
+  g.textAlign='left'; g.fillStyle='#6b5b40'; g.font='28px "Source Sans 3",sans-serif'; g.fillText(o.fecha+' · '+o.hora,110,1130);
+  g.textAlign='right'; g.fillText('Mapa interactivo · O Ulla, do nacemento ao mar',W-110,1130);
+  g.beginPath(); g.arc(C,1080,80,0,7); g.fillStyle='#58B888'; g.fill(); g.lineWidth=6; g.strokeStyle='#0F2E3D'; g.stroke();
+  g.beginPath(); g.moveTo(C,1020); g.bezierCurveTo(C+25,1055,C+35,1075,C+35,1095); g.arc(C,1095,35,0,Math.PI); g.bezierCurveTo(C-35,1075,C-25,1055,C,1020); g.fillStyle='#7EC8E3'; g.fill(); g.lineWidth=5; g.stroke();
+  const a=document.createElement('a'); a.download='diploma_ulla'+(o.name?'_'+slug(o.name):'')+'.png'; a.href=c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
 }
 intro();
 </script>

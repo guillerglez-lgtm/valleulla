@@ -313,6 +313,7 @@ function clampV(v){
   const {w,h}=vsize(); const s=Math.min(LIM.max,Math.max(LIM.min,v.s));
   const sw=WS.w*s, sh=WS.h*s, m=80;
   let tx=v.tx, ty=v.ty;
+  if(s!==v.s){ const cx=(w/2-v.tx)/v.s, cy=(h/2-v.ty)/v.s; tx=w/2-cx*s; ty=h/2-cy*s; }
   if(sw+2*m<w) tx=(w-sw)/2; else tx=Math.min(m,Math.max(w-sw-m,tx));
   if(sh+2*m<h) ty=(h-sh)/2; else ty=Math.min(m,Math.max(h-sh-m,ty));
   return {s,tx,ty};
@@ -608,7 +609,9 @@ function setMun(sl,anim){
   if(!sl){ L.innerHTML=''; if(anim){const v=fitRect(0,0,z.W,z.H,14); go(v);} setHash(scene); return }
   const m=z.muns.find(x=>x.s===sl); if(!m) return;
   L.innerHTML=`<path class="mask" d="M-4000,-4000 H${z.W+4000} V${z.H+4000} H-4000 Z ${m.d}"/><path class="munline" d="${m.d}"/>`;
-  if(anim){const b=m.bbox; go(fitRect(b[0],b[1],b[2],b[3],24));}
+  if(anim){let [x0,y0,x1,y1]=m.bbox; const mw=z.W*.26, mh=z.H*.26;
+    if(x1-x0<mw){const c=(x0+x1)/2; x0=c-mw/2; x1=c+mw/2;} if(y1-y0<mh){const c=(y0+y1)/2; y0=c-mh/2; y1=c+mh/2;}
+    go(fitRect(x0,y0,x1,y1,24));}
   setHash(scene+'-'+sl);
 }
 function selectMun(sl){push();setMun(sl,true);refreshUI()}

@@ -310,7 +310,7 @@ body.maxi #zfs{background:var(--deep);color:#fff}
     <div id="zhead"></div>
     <div id="tip"></div>
     <div id="rbar"><button class="rnav" id="rDown" hidden><span class="ar">←</span><span><small>Río abaixo</small><b></b></span></button><button class="rnav" id="rUp" hidden><span class="ar">→</span><span><small>Río arriba</small><b></b></span></button></div>
-    <div id="help">Arrastra para moverte · roda ou pellizco para ampliar · toca un concello ou un icono</div>
+    <div id="help">Arrastra para moverte · roda ou belisco para ampliar · toca un concello ou un icono</div>
     <div id="ctrls">
       <button class="cb" id="zin" aria-label="Ampliar" title="Ampliar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="cb" id="zout" aria-label="Reducir" title="Reducir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
@@ -725,7 +725,7 @@ function crList(p){
   const cr=p.cr||{}; let crs=[];
   if(cr.cap) crs.push(esc(cr.cap));
   if(cr.a||cr.l||cr.u){ const lic=cr.l==='Wikimedia Commons'?'':cr.l; const parts=[cr.a,lic].filter(Boolean).map(esc);
-    crs.push(`Foto${parts.length?': '+parts.join(' · '):''}${cr.u?` · <a href="${esc(cr.u)}" target="_blank" rel="noopener">${parts.length?'Wikimedia Commons':'autoría e licenza en Wikimedia Commons'}</a>`:''}`); }
+    crs.push(`Foto${parts.length?': '+parts.join(' · '):''}${cr.u?` · <a href="${esc(cr.u)}" target="_blank" rel="noopener">${/wikimedia\.org/.test(cr.u)?(parts.length?'Wikimedia Commons':'autoría e licenza en Wikimedia Commons'):'páxina orixinal da foto'}</a>`:''}`); }
   if(cr.note) crs.push(esc(cr.note));
   if(p.src) crs.push(`<a href="${esc(p.src)}" target="_blank" rel="noopener">Máis información</a>`);
   return crs;
@@ -874,7 +874,7 @@ function refreshUI(){
     x+=`<button class="crbtn" onclick="openCredits()">Créditos das fotos e fontes</button>`;
     if(scene==='alta'&&B.art) x+=`<h2>O Ulla pintado</h2><button class="art" id="artBtn"><img src="${esc(B.art.f)}" alt="${esc(B.art.t)}" loading="lazy"><div><b>${esc(B.art.t)}</b><br>${esc(B.art.d)}<br><span style="color:var(--muted)">Cadro de Guillermo González</span></div></button>`;
   } else {
-    x+=`<h2>Como usar</h2><p class="hint">Toca unha zona no mapa de Galicia ou no menú. Dentro de cada zona, toca calquera concello no propio mapa (ou no menú) para ir a el; podes pasar dun concello a outro tocándoo directamente. Tamén podes filtrar por tipo de lugar e tocar os iconos para ver a súa ficha.</p><p class="hint">Amplía coa roda do rato, co pellizco ou cos botóns + e −. O botón ← volve ao paso anterior.</p><button class="crbtn" onclick="openCredits()">Créditos das fotos e fontes</button>`;
+    x+=`<h2>Como usar</h2><p class="hint">Toca unha zona no mapa de Galicia ou no menú. Dentro de cada zona, toca calquera concello no propio mapa (ou no menú) para ir a el; podes pasar dun concello a outro tocándoo directamente. Tamén podes filtrar por tipo de lugar e tocar os iconos para ver a súa ficha.</p><p class="hint">Amplía coa roda do rato, co belisco ou cos botóns + e −. O botón ← volve ao paso anterior.</p><button class="crbtn" onclick="openCredits()">Créditos das fotos e fontes</button>`;
   }
   $('#zoneExtra').innerHTML=x;
   // crumbs
@@ -925,7 +925,7 @@ function fromHash(){
   if(h.startsWith('r-')){ const r=RB[h.slice(2)]; if(!r) return false; goZone(r.z,null,false); setTimeout(()=>openRoute(r.id),120); return true; }
   if(h.startsWith('l-')){ const id=PSLUG[h.slice(2)]; if(!id) return false; goZone(PB[id].z,null,false); setTimeout(()=>openCard(id,true),60); return true; }
   const [z,...r]=h.split('-'); if(!ZB[z]) return false;
-  goZone(z,r.length?r.join('-'):null,false); return true;
+  const ms=r.join('-'); goZone(z,ms&&ZB[z].muns.some(m=>m.s===ms)?ms:null,false); return true;
 }
 addEventListener('hashchange',()=>{if(!hashLock) fromHash()});
 

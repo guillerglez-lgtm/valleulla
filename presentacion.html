@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="gl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>O Ulla, percorrido visual</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Percorrido: mapa ilustrado a pantalla completa con viaxe de cámara; tarxeta de lugar á esquerda (abaixo en vertical); barra de control abaixo */
+:root{
+  --paper:#f3e8cc; --panel:#fbf5e4; --ink:#2b2418; --muted:#6b5b40; --line:#d6c49a;
+  --blue:#005E91; --green:#58B888; --deep:#0F2E3D; --gold:#FFC857;
+  --display:"Lora",Georgia,"Times New Roman",serif; --ui:"Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.45 var(--ui);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#stage{position:fixed;inset:0;overflow:hidden;background:#e9dcb8}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;transition:transform 2.8s cubic-bezier(.45,.05,.25,1)}
+#world img{position:absolute;user-select:none;-webkit-user-drag:none}
+#world .tiles img{opacity:0;transition:opacity .4s}
+#world .tiles img.ok{opacity:1}
+#mk{position:absolute;border-radius:50%;border:3px solid #d63a3a;box-shadow:0 0 0 4px rgba(255,255,255,.7);opacity:0;transition:opacity .5s;pointer-events:none}
+#mk.on{opacity:1;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+#veil{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(15,46,61,.45),rgba(15,46,61,.8));opacity:0;transition:opacity 1s;pointer-events:none}
+#veil.on{opacity:1}
+
+/* title card */
+#title{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 32px));box-sizing:border-box;padding:26px 28px 28px;border-radius:18px;background:rgba(15,46,61,.82);box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;color:#fbf5e4;opacity:0;transition:opacity .9s,transform .9s;pointer-events:none}
+#title.on{opacity:1;transform:translate(-50%,-52%)}
+#title .eb{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+#title h1{font-family:var(--display);font-size:clamp(30px,5.4vw,58px);line-height:1.08;margin:.25em 0 .35em;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+#title p{font-size:clamp(17px,2vw,21px);margin:0 auto;max-width:34em;text-wrap:balance;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+
+
+/* collage on chapter covers */
+#collage{position:absolute;inset:0;pointer-events:none}
+#collage .tile{position:absolute;background:#fbf5e4;padding:8px 8px 26px;border-radius:4px;box-shadow:0 14px 40px rgba(0,0,0,.45);opacity:0;transform:translateY(30px) rotate(var(--r)) scale(.92);transition:opacity .8s ease,transform 1s cubic-bezier(.2,.8,.2,1)}
+#collage .tile img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#2a3a40}
+#collage .tile span{position:absolute;left:10px;right:10px;bottom:5px;font:600 12.5px/1.2 var(--ui);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#collage.on .tile{opacity:1;transform:translateY(0) rotate(var(--r)) scale(1)}
+#title.col{width:min(560px,calc(100% - 32px))}
+
+
+/* full photo slides */
+#pfull{position:absolute;inset:0;opacity:0;transition:opacity 1s;pointer-events:none;background:#0F2E3D;overflow:hidden}
+#pfull.on{opacity:1}
+#pfull img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02)}
+#pfull.on img{animation:kb var(--d,10s) linear forwards}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
+#pfull .cap{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:104px;max-width:min(560px,calc(100% - 48px));background:rgba(15,46,61,.78);color:#fbf5e4;border-radius:14px;padding:16px 20px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(16px);transition:opacity .8s .5s,transform .8s .5s}
+#pfull.on .cap{opacity:1;transform:none}
+#pfull .cap .eb{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700}
+#pfull .cap h2{font-family:var(--display);font-size:clamp(24px,3.2vw,36px);line-height:1.1;margin:.15em 0 .3em}
+#pfull .cap p{margin:0;font-size:17px}
+#pfull .cap small{display:block;margin-top:8px;font-size:12px;color:#cfe3ea}
+@media (max-width:760px){#pfull .cap{left:12px;right:12px;bottom:112px;max-width:none;padding:12px 14px}#pfull .cap p{font-size:15px}}
+@media (max-height:520px) and (orientation:landscape){#pfull .cap{bottom:70px;padding:10px 14px}#pfull .cap p{font-size:14px}}
+
+/* place card */
+#card{position:absolute;left:max(24px,env(safe-area-inset-left,0px));top:24px;bottom:96px;width:min(400px,36vw);display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+#card .in{background:var(--panel);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden;opacity:0;transform:translateX(-24px);transition:opacity .7s,transform .7s;pointer-events:auto;max-height:100%;display:flex;flex-direction:column}
+#card.on .in{opacity:1;transform:none}
+#card .ph{position:relative;background:#2a3a40;flex:1 1 auto;min-height:110px;height:300px;max-height:300px}
+#card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+#card .ph{background:#2a3a40}
+#card .ph img.tall{object-fit:contain}
+#card .chip{position:absolute;left:12px;top:12px;background:var(--deep);color:var(--gold);font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;letter-spacing:.02em}
+#card .bd{padding:14px 18px 16px;flex:none}
+#card .kind{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);font-weight:700}
+#card h2{font-family:var(--display);font-size:26px;line-height:1.15;margin:.15em 0 .3em;text-wrap:balance}
+#card p{margin:0;font-size:17.5px}
+#card .cr{margin-top:10px;font-size:12.5px;color:var(--muted)}
+#card .cr a{color:inherit}
+#card .num{float:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:2px}
+
+/* control bar */
+#bar{position:absolute;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,rgba(15,46,61,.92) 40%);color:#f6efdc;display:flex;flex-direction:column;gap:8px}
+#prog{display:flex;gap:6px;height:6px}
+#prog .seg{flex:1;display:flex;gap:2px;cursor:pointer;position:relative}
+#prog .seg i{flex:1;background:rgba(255,255,255,.25);border-radius:2px;position:relative;overflow:hidden}
+#prog .seg i.done{background:rgba(255,255,255,.85)}
+#prog .seg i.cur::after{content:"";position:absolute;inset:0;background:var(--gold);transform-origin:0 50%;transform:scaleX(var(--p,0))}
+#prog .seg.off{opacity:.35;cursor:default}
+.row{display:flex;align-items:center;gap:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#f6efdc;cursor:pointer;padding:0 12px;font-weight:600;text-decoration:none;font-size:15px}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn svg{width:22px;height:22px}
+.btn.main{background:var(--gold);color:var(--deep)}
+.btn.main:hover{background:#ffd77e}
+#chap{font-family:var(--display);font-size:17px;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#menu{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:110px;background:var(--panel);color:var(--ink);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:8px;width:min(320px,calc(100% - 32px));display:none}
+#menu.on{display:block}
+#menu button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+#menu button:hover:not([disabled]){background:#efe3c4}
+#menu button[disabled]{opacity:.45;cursor:default}
+#menu b{font-family:var(--display)}
+#menu small{display:block;color:var(--muted)}
+#menu .n{width:28px;height:28px;border-radius:50%;background:var(--deep);color:var(--gold);display:grid;place-items:center;font-weight:700;flex:none}
+
+/* start screen */
+#start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,46,61,.55);z-index:5}
+#start .box{background:var(--panel);border-radius:18px;padding:28px 26px;max-width:min(520px,calc(100% - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#start h1{font-family:var(--display);margin:.1em 0 .3em;font-size:30px;line-height:1.15}
+#start p{margin:0 0 18px;color:var(--muted)}
+#start .opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#start .opts .btn{background:#efe3c4;color:var(--ink)}
+#start .opts .btn.main{background:var(--deep);color:#fbf5e4}
+#start[hidden]{display:none}
+
+@media (max-width:760px), (orientation:portrait) and (max-width:1024px){
+  #card{left:12px;right:12px;width:auto;top:auto;bottom:112px;justify-content:flex-end}
+  #card .in{flex-direction:row;max-height:calc(100vh - 140px)}
+  #card .ph{width:38%;height:auto;max-height:none;min-height:150px;flex:none}
+  #card .bd{flex:1;min-width:0}
+  #card h2{font-size:21px}
+  #card p{font-size:16px}
+  #chap{display:none}
+  .lbl{display:none}
+  #collage .tile{padding:5px 5px 18px}
+  #collage .tile span{font-size:10.5px;bottom:3px;left:6px;right:6px}
+  #title{top:60%}
+}
+@media (max-width:480px){
+  #card .in{flex-direction:column}
+  #card .ph{width:100%;flex:1 1 auto;height:200px;max-height:200px;min-height:90px}
+  #card .bd{padding:10px 14px 12px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #card{top:10px;bottom:74px;width:min(460px,48vw)}
+  #card .in{flex-direction:row}
+  #card .ph{width:36%;height:auto;max-height:none;min-height:0;flex:none}
+  #card .bd{flex:1;min-width:0;padding:10px 14px 12px}
+  #card h2{font-size:19px}
+  #card p{font-size:14.5px;line-height:1.35}
+  #card .cr{font-size:11.5px;margin-top:6px}
+  #bar{gap:4px;padding-top:6px}
+  .btn{height:38px;min-width:38px}
+  .lbl,#chap{display:none}
+}
+@media (max-height:400px) and (orientation:landscape){#card .cr{display:none}#card .chip{font-size:12px}}
+@media (prefers-reduced-motion:reduce){#world{transition-duration:.01s}#mk.on{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world"><div class="base"></div><div class="tiles"></div><div id="mk"></div></div>
+  <div id="veil"></div>
+  <div id="pfull"><img alt=""><div class="cap"><div class="eb"></div><h2></h2><p></p><small></small></div></div>
+  <div id="collage"></div>
+  <div id="title"><div class="eb"></div><h1></h1><p></p></div>
+  <div id="card"><div class="in"></div></div>
+  <div id="menu" role="menu"></div>
+  <div id="bar">
+    <div id="prog"></div>
+    <div class="row">
+      <button class="btn" id="bPrev" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="btn main" id="bPlay" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+      <button class="btn" id="bNext" aria-label="Seguinte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div id="chap"></div>
+      <button class="btn" id="bMenu" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Capítulos</span></button>
+      <button class="btn" id="bFs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <a class="btn" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="lbl">Volver ao mapa</span></a>
+    </div>
+  </div>
+  <div id="start">
+    <div class="box">
+      <div style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);font-weight:700">Percorrido visual</div>
+      <h1>O Ulla, do nacemento ao mar</h1>
+      <p>O percorrido avanza só: podes paralo, ir adiante ou atrás e escoller un val.</p>
+      <div class="opts" id="startOpts"></div>
+    </div>
+  </div>
+</div>
+<script>
+const D={"zones":{"alta":{"W":2098,"H":1597,"name":"A Ulloa","tiles":{"n":5,"scale":3,"xs":[0,1259,2518,3776,5035,6294],"ys":[0,958,1916,2875,3833,4791]}},"medio":{"W":2098,"H":1597,"name":"Val medio · O Encoro","tiles":{"n":5,"scale":3,"xs":[0,1259,2518,3776,5035,6294],"ys":[0,958,1916,2875,3833,4791]}},"baixa":{"W":2098,"H":1597,"name":"Ulla Alta e Ulla Baixa","tiles":{"n":5,"scale":3,"xs":[0,1259,2518,3776,5035,6294],"ys":[0,958,1916,2875,3833,4791]}},"final":{"W":2098,"H":1597,"name":"Desembocadura · O Ullán","tiles":{"n":5,"scale":3,"xs":[0,1259,2518,3776,5035,6294],"ys":[0,958,1916,2875,3833,4791]}}},"chapters":[{"id":"intro","name":"Introdución","short":"Inicio","sub":"Do nacemento ao mar en catro vales","z":"alta","slides":[{"t":"title","eyebrow":"Percorrido visual","h":"O Ulla, do nacemento ao mar","p":"Uns 132 km desde as primeiras pingas en Olveda (Antas de Ulla) ata a ría de Arousa. Catro vales, catro paisaxes: acompaña o río tramo a tramo.","z":"alta","dur":9,"pick_ids":["alta-farelo","medio-m4","baixa-toxa","final-oeste","baixa-m_gundian"],"col":[{"img":"img/alta_farelo.jpg","n":"Miradoiro do Farelo"},{"img":"img/m4_0.jpg","n":"Fervenza das Hortas"},{"img":"img/baixa_toxa.jpg","n":"Fervenza do Toxa"},{"img":"img/final_oeste.jpg","n":"Torres de Oeste (Romaría Vikinga)"},{"img":"img/baixa_m_gundian_3.jpg","n":"Miradoiro de Gundián"}]},{"t":"title","eyebrow":"Como se ve","h":"Catro capítulos","p":"A Ulloa · Val medio e encoro · Ulla Alta e Ulla Baixa · Desembocadura. Podes velo enteiro ou saltar a un val desde o botón Capítulos.","z":"alta","dur":8,"nocol":true}]},{"id":"alta","name":"A Ulloa · Onde nace o Ulla","short":"A Ulloa","sub":"Do nacemento en Olveda (Antas de Ulla) ata os Muíños das Canizas, entre Santiso e Agolada","z":"alta","slides":[{"t":"title","eyebrow":"Capítulo 1","h":"A Ulloa · Onde nace o Ulla","p":"Do nacemento en Olveda ata os Muíños das Canizas. Terra de montes suaves, castros, fortalezas medievais e o Camiño Francés, repartida entre Antas de Ulla, Monterroso e Palas de Rei.","z":"alta","dur":9,"pick_ids":["alta-farelo","alta-pambre","alta-donas","alta-macara","alta-amarante"],"col":[{"img":"img/alta_farelo.jpg","n":"Miradoiro do Farelo"},{"img":"img/alta_pambre_lib.jpg","n":"Castelo de Pambre"},{"img":"img/alta_donas.jpg","n":"San Salvador de Vilar de Donas"},{"img":"img/alta_macara_lib.jpg","n":"Torrentes de Mácara"},{"img":"img/alta_amarante.jpg","n":"Fortaleza de Amarante"}]},{"chip":"Km 0","txt":"Na Chousa da Poteira (Olveda) brotan as primeiras pingas do Ulla, baixo a raíz dunha árbore, entre bidueiros e carballos.","p":{"x":1256.9,"y":1430.7,"n":"Nacemento do río Ulla","c":"Antas de Ulla","z":"alta","img":"img/alta_nacemento.jpg","cr":{"a":"","l":"","u":"","cap":"Foto achegada para este mapa"}}},{"chip":"1892","txt":"Moi preto dun dos mananciais, o muíño de Illoá aproveitou a auga para moer e para poñer o liño a remollo. Aínda mói para os seus donos.","p":{"x":1365.2,"y":1316.1,"n":"Muíño de Illoá","c":"Monterroso","z":"alta","img":"img/alta_m_illoa.jpg","cr":{"a":"","l":"","u":"","cap":"Fotos: blog «A Ulloa en fotos» (aulloaenfotos.blogspot.com)"}}},{"chip":"952 m","txt":"O cumio do Farelo fai de fronteira entre A Ulloa e o Deza. En días claros albíscanse serras das catro provincias galegas.","p":{"x":883.2,"y":1267.5,"n":"Miradoiro do Farelo","c":"Antas de Ulla","z":"alta","img":"img/alta_farelo.jpg","cr":{"a":"","l":"","u":"","cap":"Foto achegada para este mapa"}}},{"chip":"Prehistoria","txt":"Unha gran laxe de granito duns 20 × 10 m cuberta de gravados: círculos concéntricos, coviñas, aves e ferraduras.","p":{"x":975.3,"y":1305.9,"n":"Petróglifos da Laxe Ferrada","c":"Antas de Ulla","z":"alta","img":"img/alta_laxeferrada_pg.jpg","cr":{"a":"","l":"","u":"","cap":"Foto: Patrimonio Galego (patrimoniogalego.net)"}}},{"chip":"Centro de Galicia","txt":"Un monolito marca en Antas de Ulla o centro xeográfico de Galicia: o Ulla nace no corazón do país.","p":{"x":1031.4,"y":1251.0,"n":"Centro xeográfico de Galicia","c":"Antas de Ulla","z":"alta","img":"img/alta_centro.jpg","cr":{"a":"","l":"","u":"","cap":"Foto achegada para este mapa"}}},{"chip":"S. XIII","txt":"Os condes de Amarante levantaron a súa fortaleza sobre un castro. Derrubada polos irmandiños, no XVIII xuntóuselle un pazo.","p":{"x":959.9,"y":1156.1,"n":"Fortaleza de Amarante","c":"Antas de Ulla","z":"alta","img":"img/alta_amarante.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Castelo_de_Amarante.jpg","cap":"Foto: Wikimedia Commons"}}},{"chip":"1670","txt":"Xunto ao Camiño Francés, un dos cruceiros máis fermosos do Camiño: dúas caras para que o vexan os peregrinos en ambos os sentidos.","p":{"x":1515.7,"y":765.1,"n":"Cruceiro dos Lameiros","c":"Monterroso","z":"alta","img":"img/alta_lameiros.jpg","cr":{"a":"","l":"","u":"","cap":"Foto achegada para este mapa"}}},{"chip":"Monumento Nacional","txt":"Igrexa románica ligada á Orde de Santiago e ao Camiño Francés, coas súas pinturas murais góticas do século XV.","p":{"x":1398.8,"y":580.2,"n":"San Salvador de Vilar de Donas","c":"Palas de Rei","z":"alta","img":"img/alta_donas.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Igrexa_de_San_Salvador_de_Vilar_de_Donas%2C_Palas_de_Rei.jpg","cap":"2.ª foto: achegada para este mapa"}}},{"chip":"S. XIV","txt":"Unha das fortalezas mellor conservadas de Galicia: resistiu a revolta irmandiña. Torre da homenaxe e catro torres nas esquinas.","p":{"x":895.3,"y":741.9,"n":"Castelo de Pambre","c":"Palas de Rei","z":"alta","img":"img/alta_pambre_lib.jpg","cr":{"a":"AlmaGZ","l":"CC BY-SA 3.0","u":"https://commons.wikimedia.org/wiki/File:Castelo_de_Pambre_2.JPG","cap":""}}},{"chip":"Fin do tramo","txt":"O Ulla, xa con forza, salta entre grandes bloques de granito no límite entre Palas de Rei e Agolada, camiño do val medio.","p":{"x":828.4,"y":814.3,"n":"Torrentes de Mácara","c":"Palas de Rei","z":"alta","img":"img/alta_macara_lib.jpg","cr":{"a":"José Antonio Gil Martínez","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Torrentes_de_M%C3%A1cara.jpg","cap":""}}}]},{"id":"medio","name":"Val medio · O Encoro · O Ulla, un río que une","short":"Val medio · O Encoro","sub":"Dos Muíños das Canizas ata Ponte Ledesma e Gres; o encoro de Portodemouros ocupa boa parte do percorrido","z":"medio","slides":[{"t":"title","eyebrow":"Capítulo 2","h":"Val medio · O encoro","p":"Dos Muíños das Canizas ata Ponte Ledesma e Gres. O encoro de Portodemouros ocupa boa parte do val entre Arzúa, Santiso, Vila de Cruces e Agolada.","z":"medio","dur":9,"pick_ids":["medio-m4","medio-m23","medio-m1","medio-m10","medio-m11"],"col":[{"img":"img/m4_0.jpg","n":"Fervenza das Hortas"},{"img":"img/m23_0.jpg","n":"Presa de Portodemouros"},{"img":"img/m1_0.jpg","n":"Ponte de Ledesma"},{"img":"img/m10_0.jpg","n":"Igrexa de Camanzo"},{"img":"img/m11_0.jpg","n":"Igrexa de San Cosme de Beigondo"}]},{"chip":"Comezo do tramo","txt":"Un muíño de auga restaurado e unha pasarela peonil sobre o Ulla, en Barazón (Santiso), abren o val medio.","p":{"x":1755.9,"y":619.9,"n":"Ponte peonil e Muíño das Canizas","c":"Santiso / Agolada","z":"medio","img":"img/m24_0.jpg","cr":{"a":"","l":"","u":"","cap":"A pasarela e, ao fondo, o muíño. Foto achegada para este mapa","own":true}}},{"chip":"Ano 862","txt":"Da ponte medieval só queda unha rocha labrada cunha inscrición que data o paso no ano 862, entre Santiso e Agolada.","p":{"x":1622.2,"y":697.7,"n":"Restos da ponte medieval de Mourazos","c":"Santiso / Agolada","z":"medio","img":"img/m2_0.jpg","cr":{"a":"","l":"","u":"","cap":"Última foto (pedra con inscrición da ponte): achegada para este mapa","own":true,"note":"2.ª imaxe: cadro de Guillermo González, «Pedra indicadora da data de construción da ponte antiga entre Mourazos (Santiso) e Berredo (Agolada)», 61×50, sept. 2026."}}},{"chip":"21 m","txt":"Considerado o hórreo máis longo da comarca: uns 21 metros, con pés de pedra e cámara de madeira pintada.","p":{"x":1662,"y":574,"n":"Hórreo de Quinzán","c":"Santiso","z":"medio","img":"img/m_quinzan.jpg","cr":{"a":"","l":"","u":"","cap":"Foto achegada para este mapa"}}},{"chip":"Barca","txt":"No alto da beira norte do encoro. Desde Beigondo sae a barca que cruza ata Vila de Cruces: o encoro partiu o val en dous.","p":{"x":1242,"y":604,"n":"Igrexa de San Cosme de Beigondo","c":"Santiso","z":"medio","img":"img/m11_0.jpg","cr":{"a":"Elisardojm","l":"CC BY-SA 4.0","u":"https://commons.wikimedia.org/wiki/File:Igrexa_Beigondo,_Santiso,_Coru%C3%B1a.JPG","cap":"A igrexa, a vista do encoro desde Beigondo e o cruceiro do adro"}}},{"chip":"Encoro","txt":"A presa que forma o encoro de Portodemouros, que cobre boa parte do val entre Arzúa, Santiso, Vila de Cruces e Agolada.","p":{"x":1082.3,"y":579.9,"n":"Presa de Portodemouros","c":"Arzúa / Vila de Cruces","z":"medio","img":"img/m23_0.jpg","cr":{"a":"M.ª Dolores Paderne Sánchez","l":"CC BY-SA 3.0","u":"https://commons.wikimedia.org/wiki/File:Encoro_de_Portodemouros_-_panoramio.jpg","cap":"O encoro de Portodemouros"}}},{"chip":"20 m","txt":"Augas abaixo da presa, un salto duns 20 metros. A lenda di que unha moza que caía desde o alto se salvou ao invocar a Santa Marta.","p":{"x":988.5,"y":627.3,"n":"Fervenza das Hortas","c":"Arzúa","z":"medio","img":"img/m4_0.jpg","cr":{"a":"Iomon","l":"CC BY 3.0","u":"https://commons.wikimedia.org/wiki/File:Fervenza_de_Hortas,_Arzua_-_panoramio.jpg","cap":"","note":"2.ª imaxe: cadro de Guillermo González, «Fervenza das Hortas», 61×46, oct. 2026."}}},{"chip":"Queixo Arzúa-Ulloa","txt":"En Arzúa, un centro dá a coñecer o queixo Arzúa-Ulloa e o mel de Galicia: historia, elaboración artesanal e tradición.","p":{"x":1203,"y":197,"n":"Centro do Queixo e do Mel","c":"Arzúa","z":"medio","img":"img/m15_0.jpg","cr":{"a":"","l":"","u":"","cap":"Edificio, equipo de apicultor, queixo Arzúa-Ulloa e catas de mel. Fotos achegadas para este mapa","own":true}}},{"chip":"S. X–XII","txt":"Un mosteiro do século X, cunha igrexa do XII da súa época de esplendor. Hoxe é igrexa parroquial e Ben de Interese Cultural.","p":{"x":622,"y":912,"n":"Igrexa de Camanzo","c":"Vila de Cruces","z":"medio","img":"img/m10_0.jpg","cr":{"a":"amaianos (Galicia)","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Portada_da_igrexa_de_San_Salvador_de_Camanzo,_Vila_de_Cruces.jpg","cap":"Portada románica"}}},{"chip":"1934–1973","txt":"No poboado mineiro de Fontao extraíase estaño e volframio, moi demandado para material de guerra na Segunda Guerra Mundial.","p":{"x":940.2,"y":1083.3,"n":"Museo da Minería de Fontao","c":"Vila de Cruces","z":"medio","img":"img/m14_0.jpg","cr":{"a":"Bene Riobó","l":"CC BY-SA 4.0","u":"https://commons.wikimedia.org/wiki/File:Casa_da_direcci%C3%B3n_da_mina_de_Fontao.jpg","cap":"Casa da dirección da mina de Fontao"}}},{"chip":"Xunta dos Ríos","txt":"Aquí o Deza, o principal afluente do Ulla, únese a el. Unha ruta a pé de 9 km chega desde as Ínsuas de Gres.","p":{"x":512.9,"y":945.7,"n":"Confluencia Ulla–Deza","c":"Vila de Cruces / Silleda","z":"medio","img":"img/m22_0.jpg","cr":{"a":"Luis Miguel Bugallo Sánchez","l":"CC BY-SA 3.0","u":"https://commons.wikimedia.org/wiki/File:Gres._Vila_de_Cruces_090926_08.JPG","cap":"O Ulla en Gres, xunto á confluencia, e o paso entre as ínsuas (illas fluviais) de Gres"}}},{"chip":"9 arcos","txt":"Ponte dos séculos XVI–XVII no Camiño Real de Santiago a Lugo. Na Guerra da Independencia os veciños enfrontáronse aquí ás tropas francesas.","p":{"x":540,"y":908,"n":"Ponte de Ledesma","c":"Boqueixón / Vila de Cruces","z":"medio","img":"img/m1_0.jpg","cr":{"a":"amaianos (Galicia)","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Ponte_Ledesma_(Boqueix%C3%B3n)_(3260430034).jpg","cap":""}}}]},{"id":"baixa","name":"Ulla Alta e Ulla Baixa · O Ulla, entre pontes e pazos","short":"Ulla Alta e Ulla Baixa","sub":"Ulla Alta: de Ponte Ledesma e Gres ata Gundián · Ulla Baixa: de Gundián ata a ponte colgante de Xirimbao","z":"baixa","slides":[{"t":"title","eyebrow":"Capítulo 3","h":"Ulla Alta e Ulla Baixa","p":"De Ponte Ledesma e Gres ata Gundián, e de Gundián ata a ponte colgante de Xirimbao. Terra de pontes, pazos e do Pico Sacro, coas augas do Deza chegando desde Silleda.","z":"baixa","dur":9,"pick_ids":["baixa-toxa","baixa-m_gundian","baixa-oca","baixa-pontevea","baixa-carboeiro"],"col":[{"img":"img/baixa_toxa.jpg","n":"Fervenza do Toxa"},{"img":"img/baixa_m_gundian_3.jpg","n":"Miradoiro de Gundián"},{"img":"img/baixa_oca.jpg","n":"Pazo de Oca"},{"img":"img/baixa_pontevea.jpg","n":"Ponte medieval de Pontevea"},{"img":"img/baixa_carboeiro.jpg","n":"Mosteiro de Carboeiro"}]},{"chip":"Ano 953","txt":"Agochado nun meandro do Deza, o mosteiro de Carboeiro ten unha cripta de tres capelas única no románico peninsular.","p":{"x":1894.0,"y":662.0,"n":"Mosteiro de Carboeiro","c":"Silleda","z":"baixa","img":"img/baixa_carboeiro.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:San_Lourenzo_de_Carboeiro.Silleda.Galicia1.jpg","cap":""}}},{"chip":"30 m","txt":"Cos seus 30 metros de caída vertical, a fervenza do Toxa é unha das máis altas de Galicia. Ao pé, o Toxa xúntase co Deza.","p":{"x":1804.7,"y":657.4,"n":"Fervenza do Toxa","c":"Silleda","z":"baixa","img":"img/baixa_toxa.jpg","cr":{"a":"P. Lameiro (gl.wikipedia)","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Fervenzas_do_Toxa_Silleda.jpg","cap":"Foto 1: Wikimedia Commons (dominio público) · Fotos 2 e 3: Guillermo González García"}}},{"chip":"Ano 912","txt":"Sobre o Deza, a súa inscrición do ano 912 convértea nunha das pontes datadas máis antigas de Galicia.","p":{"x":2019.1,"y":1019.4,"n":"Ponte Taboada (s. X)","c":"Silleda","z":"baixa","img":"img/baixa_taboada.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Ponte_Taboada%2C_r%C3%ADo_Deza_3.JPG","cap":""}}},{"chip":"25 m","txt":"Da fortaleza de Cira queda a torre da homenaxe, testemuña das loitas entre a raíña Urraca e o arcebispo Xelmírez.","p":{"x":1507.7,"y":554.8,"n":"Fortaleza de Cira","c":"Silleda","z":"baixa","img":"img/baixa_cira_tg1.jpg","cr":{"a":"Turismo de Galicia","l":"","u":"https://www.turismo.gal/recurso/-/detalle/25086/torre-de-cira?langId=gl_ES","cap":"Torre de Cira (Silleda) · fotos 1–3: Turismo de Galicia · 4.ª foto: Wikimedia Commons"}}},{"chip":"533 m","txt":"A montaña sagrada da lenda xacobea: segundo a tradición, a raíña Lupa mandou alí os discípulos do Apóstolo buscar os bois.","p":{"x":1202.6,"y":419.5,"n":"Pico Sacro (533 m)","c":"Boqueixón","z":"baixa","img":"img/baixa_picosacro_pico.jpg","cr":{"a":"L. Miguel Bugallo S.","l":"CC BY-SA 3.0","u":"https://commons.wikimedia.org/wiki/File:Pico_Sacro._Boqueixon._02.jpg","cap":"O Pico Sacro coa capela de San Sebastián: L. Miguel Bugallo S. (CC BY-SA 3.0) · 2.ª foto: capela de San Sebastián (Wikimedia Commons)"}}},{"chip":"Paso da Cova","txt":"O Ulla estréitase baixo dúas pontes do tren: a vella Ponte de Gundián, de 1958, e o viaduto do AVE. Aquí remata a Ulla Alta.","p":{"x":1368.7,"y":514.9,"n":"Miradoiro de Gundián","c":"Vedra","z":"baixa","img":"img/baixa_m_gundian_3.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Ponteulla_Vedra_Galicia_03.jpg","cap":""}}},{"chip":"Camelias","txt":"Santa Cruz de Ribadulla é famoso polo seu xardín histórico: unha gran colección de camelias e un paseo de oliveiras centenarias.","p":{"x":1274.0,"y":588.5,"n":"Pazo de Santa Cruz de Ribadulla","c":"Vedra","z":"baixa","img":"img/baixa_p_ortigueira.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Vedra_Santa_Cruz_de_Ribadulla_Pazo_de_Ribadulla_10.jpg","cap":"Fotos 1 e 2: Wikimedia Commons · Foto 3: vía gl.wikipedia.org (Pazo de Ortigueira) · Foto 4, paseo das oliveiras: visitandojardines.com"}}},{"chip":"Xardín histórico","txt":"Coñecido como o «Versalles galego», co seu xardín histórico, os estanques e a capela barroca.","p":{"x":1380.4,"y":705.5,"n":"Pazo de Oca","c":"A Estrada","z":"baixa","img":"img/baixa_oca.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Pazo_de_Oca.JPG","cap":""}}},{"chip":"Interese Turístico Internacional","txt":"En Sabucedo (A Estrada), os cabalos bravos baixan do monte e córtanselles as crinas na festa da Rapa das Bestas.","p":{"x":1312.3,"y":1424.6,"n":"Rapa das Bestas","c":"A Estrada","z":"baixa","img":"img/baixa_rapa.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Rapa_das_bestas_2015_155_%2819311498628%29.jpg","cap":""}}},{"chip":"S. XVI–XVIII","txt":"Xunto ao couto de pesca, un pazo reconstruído no XVIII polos condes de Ximonde, co escudo dos Cisneros: un cisne.","p":{"x":1165.4,"y":681.5,"n":"Pazo de Ximonde","c":"Vedra","z":"baixa","img":"img/baixa_p_ximonde.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Pazo_de_Ximonde._Portada.jpg","cap":""}}},{"chip":"BIC","txt":"Durante séculos foi o paso principal entre Santiago e o sur de Galicia. Hoxe só se cruza a pé e é Ben de Interese Cultural.","p":{"x":853.1,"y":641.8,"n":"Ponte medieval de Pontevea","c":"A Estrada","z":"baixa","img":"img/baixa_pontevea.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Ponte_medieval_de_Pontevea%2C_Teo.jpg","cap":""}}},{"t":"photo","img":"img/baixa_xirimbao_c3.jpg","eyebrow":"O río","h":"O Ulla en Xirimbao","p":"Augas abaixo de Pontevea, o Ulla baixa entre ribeiras de bosque ata o couto de pesca de Xirimbao, onde remata a Ulla Baixa.","cr":"Foto: Luis Miguel Bugallo Sánchez · CC BY-SA 3.0 · Wikimedia Commons","z":"baixa","dur":9},{"chip":"Fin do tramo","txt":"Unha pasarela colgante no couto de Xirimbao. Ao longo do río consérvanse antigas pesqueiras de salmón e lamprea.","p":{"x":823.3,"y":705.7,"n":"Ponte colgante de Xirimbao e couto de pesca","c":"Teo","z":"baixa","img":"img/baixa_xirimbao_c1.jpg","cr":{"a":"Miguel Branco","l":"CC BY-SA 4.0","u":"https://commons.wikimedia.org/wiki/File:Teo_Reis_Couto_do_Xirimbao_13.jpg","cap":"Fotos 1–2: Miguel Branco (CC BY-SA 4.0) · 3: o río en Xirimbao, Luis Miguel Bugallo Sánchez (CC BY-SA 3.0) · 4: Xoan Anton (CC BY 2.0) · 5: Wikimedia Commons"}}}]},{"id":"final","name":"Desembocadura · O Ullán · O Ulla chega ao mar","short":"Desembocadura · O Ullán","sub":"Desde Sinde (Carcacía, Padrón) e, na outra beira, San Miguel de Barcala (A Estrada), ata a desembocadura do Ulla na ría de Arousa","z":"final","slides":[{"t":"title","eyebrow":"Capítulo 4","h":"Desembocadura · O Ullán","p":"Desde Sinde (Padrón) e San Miguel de Barcala ata a ría de Arousa. Terra da Translatio, de Rosalía e das torres que defendían a entrada do río.","z":"final","dur":9,"pick_ids":["final-oeste","final-valente","final-trescruces","final-iria","final-cortegada"],"col":[{"img":"img/final_oeste.jpg","n":"Torres de Oeste (Romaría Vikinga)"},{"img":"img/final_valente_w0.jpg","n":"Castro Valente"},{"img":"img/final_trescruces.jpg","n":"As Tres Cruces"},{"img":"img/final_iria.jpg","n":"Colexiata de Iria Flavia"},{"img":"img/final_cortegada.jpg","n":"Ermida dos Milagres"}]},{"chip":"Translatio","txt":"Baixo o altar gárdase O Pedrón, a pedra onde, segundo a tradición, se amarrou a barca que trouxo o corpo do Apóstolo.","p":{"x":1365.0,"y":459.7,"n":"Igrexa de Santiago (O Pedrón)","c":"Padrón","z":"final","img":"img/final_santiago.jpg","cr":{"a":"","l":"","u":"","cap":"Foto achegada para este mapa"}}},{"chip":"Antiga sé","txt":"Antiga sede episcopal antes de Santiago. No seu cemiterio está enterrado Camilo José Cela, nado en Iria.","p":{"x":1391.3,"y":422.9,"n":"Colexiata de Iria Flavia","c":"Padrón","z":"final","img":"img/final_iria.jpg","cr":{"a":"","l":"","u":"","cap":"Foto achegada para este mapa"}}},{"chip":"1885","txt":"A Casa da Matanza foi o fogar onde Rosalía de Castro viviu os seus últimos anos. Hoxe é casa-museo.","p":{"x":1403.8,"y":463.5,"n":"Casa-Museo de Rosalía de Castro","c":"Padrón","z":"final","img":"img/final_rosalia.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Facade_of_Rosal%C3%ADa_de_Castro_Museum_in_Iria_Flavia%2C_Padr%C3%B3n%2C_Galicia%2C_Spain-001.jpg","cap":""}}},{"chip":"Pementos","txt":"No convento franciscano de Herbón, segundo a tradición, os frades comezaron a cultivar os pementos de Padrón.","p":{"x":1487.4,"y":496.5,"n":"Convento de Herbón","c":"Padrón","z":"final","img":"img/final_herbon.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Convento_de_San_Francisco_de_Herb%C3%B3n.jpg","cap":""}}},{"chip":"Porto","txt":"A ponte une Padrón e Pontecesures. No seu porto remata a ruta marítima da Translatio.","p":{"x":1396.6,"y":547.5,"n":"Ponte de Cesures","c":"Pontecesures","z":"final","img":"img/final_pontecesures.jpg","cr":{"a":"M.ª Dolores Paderne Sánchez","l":"CC BY-SA 3.0","u":"https://commons.wikimedia.org/wiki/File:Ponte_de_Cesures_-_panoramio.jpg","cap":"Ponte de Cesures: M.ª Dolores Paderne Sánchez (CC BY-SA 3.0) · 2.ª foto: o Ulla entre Padrón e Pontecesures, Luis Miguel Bugallo Sánchez (CC BY-SA 3.0)"}}},{"t":"photo","img":"img/rio_padron_pontecesures.jpg","eyebrow":"O río","h":"Entre Padrón e Pontecesures","p":"Xa preto do mar, o Ulla pasa baixo as pontes de Pontecesures, onde remataba a ruta marítima da Translatio.","cr":"Foto: Luis Miguel Bugallo Sánchez · CC BY-SA 3.0 · Wikimedia Commons","z":"final","dur":9},{"chip":"11 ha","txt":"Unha gran fortaleza romana e altomedieval cunha muralla duns 1.200 m que domina o Ulla, o Sar e a ría de Arousa.","p":{"x":1586.6,"y":508.1,"n":"Castro Valente","c":"Padrón","z":"final","img":"img/final_valente_w0.jpg","cr":{"a":"elixiovieites","l":"","u":"https://patrimoniogalego.net/index.php/3153/2011/07/castro-valente/","cap":"Monte do Castro Valente e relevo do xacemento: Patrimonio Galego (elixiovieites) · modelo LiDAR do monte: Universidade de Santiago de Compostela · sondaxe arqueolóxica: O Baixo Ulla (imaxe: Castelos no aire)"}}},{"t":"photo","img":"img/rio_branas_bexo.jpg","eyebrow":"As Brañas desde o Alto de Bexo (Dodro)","h":"A desembocadura do Ulla","p":"O río ábrese entre as brañas camiño da ría de Arousa: a paisaxe da desembocadura, onde a auga doce se mestura coa do mar.","cr":"Foto: Dodro · CC BY-SA 4.0 · Wikimedia Commons","z":"final","dur":10},{"chip":"Vikingos","txt":"Defensa medieval da entrada do Ulla contra normandos e piratas. Cada verán acollen a Romaría Vikinga.","p":{"x":1109.8,"y":803.0,"n":"Torres de Oeste (Romaría Vikinga)","c":"Catoira","z":"final","img":"img/final_oeste.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:1500-Torres_do_Oeste-Catoira_%28Pontevedra%29.jpg","cap":"1.ª foto: Wikimedia Commons · 2.ª e 3.ª: as torres ao solpor, Contando Estrelas (CC BY-SA 2.0), Wikimedia Commons"}}},{"t":"photo","img":"img/rio_desemb_catoira.jpg","eyebrow":"Desde a ponte de Catoira","h":"Onde o Ulla se fai ría","p":"Xunto ás Torres de Oeste o río alárgase e as súas augas xúntanse coas da ría de Arousa.","cr":"Foto: Fumedecaroso · CC0 · Wikimedia Commons","z":"final","dur":9},{"chip":"Dobre aspa","txt":"Tres muíños de vento de finais do século XIX, singulares polo seu dobre sistema de aspas.","p":{"x":1091.6,"y":969.6,"n":"Muíños de vento de Abalo","c":"Catoira","z":"final","img":"img/final_abalo_m.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Mu%C3%AD%C3%B1os_en_Abalo%2C_Catoira.jpg","cap":""}}},{"chip":"Boca do río","txt":"Tres cruces de pedra sobre as rochas da beira, en Rianxo, dominando a boca do Ulla e o esteiro.","p":{"x":1001,"y":942,"n":"As Tres Cruces","c":"Rianxo","z":"final","img":"img/final_trescruces.jpg","cr":{"a":"Páxinas Galegas","l":"","u":"https://www.paxinasgalegas.es/fiestas/cruceiro-de-as-tres-cruces-rianxo-21151.html","cap":"As Tres Cruces, á beira do Ulla (Rianxo) · fotos: Páxinas Galegas"}}},{"chip":"37 m","txt":"Xunto á igrexa do Araño (Rianxo), case 37 metros: o hórreo máis longo de Galicia e o de maior capacidade.","p":{"x":801.4,"y":706.8,"n":"Graneira do Araño","c":"Rianxo","z":"final","img":"img/final_graneira.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Rianxo%2C_Ara%C3%B1o_h%C3%B3rreo_01-01.jpg","cap":""}}},{"chip":"Parque Nacional","txt":"Na illa de Cortegada, fronte a Carril: unha capela de peregrinación e un importante bosque de loureiros.","p":{"x":862.6,"y":1142.7,"n":"Ermida dos Milagres","c":"Vilagarcía de Arousa","z":"final","img":"img/final_cortegada.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Capela_da_Virxe_dos_Milagres_de_Cortegada.jpg","cap":""}}},{"chip":"Ría de Arousa","txt":"Desde a Cruz de Lobeira vese o final do percorrido: a ría de Arousa, a illa de Arousa, o Barbanza e, ao sur, Ons.","p":{"x":959.9,"y":1424.3,"n":"Miradoiro e castelo de Lobeira","c":"Vilanova de Arousa","z":"final","img":"img/final_lobeira.jpg","cr":{"a":"","l":"Wikimedia Commons","u":"https://commons.wikimedia.org/wiki/File:Cruz_Lobeira.jpg","cap":""}}},{"t":"title","eyebrow":"Fin do percorrido","h":"Do nacemento ao mar","p":"Desde unhas pingas en Olveda ata a ría de Arousa. Podes explorar cada lugar no mapa interactivo; as fontes e as autorías das fotos están no apartado Créditos.","z":"final","dur":10,"end":true,"pick_ids":["alta-macara","medio-m1","baixa-pontevea","final-lobeira","final-trescruces"],"col":[{"img":"img/alta_macara_lib.jpg","n":"Torrentes de Mácara"},{"img":"img/m1_0.jpg","n":"Ponte de Ledesma"},{"img":"img/baixa_pontevea.jpg","n":"Ponte medieval de Pontevea"},{"img":"img/final_lobeira.jpg","n":"Miradoiro e castelo de Lobeira"},{"img":"img/final_trescruces.jpg","n":"As Tres Cruces"}]}]}]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const world=$('#world'), stage=$('#stage');
+let slides=[], idx=0, playing=true, timer=0, t0=0, elapsed=0, curZone=null;
+D.chapters.forEach((c,ci)=>c.slides.forEach((s,si)=>slides.push({...s,ci,si})));
+
+function vs(){return {w:stage.clientWidth,h:stage.clientHeight}}
+function narrow(){return matchMedia('(max-width:760px), (orientation:portrait) and (max-width:1024px)').matches}
+function loadZone(zid){
+  if(curZone===zid) return; curZone=zid; const z=D.zones[zid];
+  world.style.width=z.W+'px'; world.style.height=z.H+'px';
+  world.querySelector('.base').innerHTML=`<img src="tiles/${zid}/base.jpg" width="${z.W}" height="${z.H}" alt="Mapa ilustrado: ${esc(z.name)}" style="left:0;top:0">`;
+  const t=z.tiles, sc=t.scale; let h='';
+  for(let i=0;i<t.n;i++) for(let j=0;j<t.n;j++){
+    const x=t.xs[j]/sc,y=t.ys[i]/sc,w=(t.xs[j+1]-t.xs[j])/sc,hh=(t.ys[i+1]-t.ys[i])/sc;
+    h+=`<img src="tiles/${zid}/${i}_${j}.jpg" style="left:${x}px;top:${y}px;width:${w+.6}px;height:${hh+.6}px" alt="" loading="eager" onload="this.classList.add('ok')">`;
+  }
+  world.querySelector('.tiles').innerHTML=h;
+}
+function camera(z,x,y,zoom,fast){
+  const {w,h}=vs(); const fit=Math.min(w/z.W,h/z.H); let s=fit*zoom, tx, ty;
+  if(x==null){ if(narrow()) s=Math.max(w/z.W,h/z.H); tx=(w-z.W*s)/2; ty=(h-z.H*s)/2; }
+  else{
+    const n=narrow(); let cx,cy;
+    if(n){ const ch=Math.min(h*.46,330); cx=w/2; cy=Math.max(90,(h-112-ch)/2); }
+    else { const cr=24+Math.min(400,w*.36); cx=cr+(w-cr)/2; cy=(h-80)*.5; }
+    if(n) s=Math.max(s,.72);
+    tx=cx-x*s; ty=cy-y*s;
+    if(z.W*s>w) tx=Math.min(0,Math.max(w-z.W*s,tx)); if(z.H*s>h) ty=Math.min(0,Math.max(h-z.H*s,ty));
+  }
+  world.style.transitionDuration=fast?'0s':'';
+  world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+  return s;
+}
+function credit(p){
+  const cr=p.cr||{};
+  if(cr.cap) return esc(cr.cap.replace(/^2\.ª foto: achegada para este mapa$/,'Wikimedia Commons'));
+  const parts=[cr.a,cr.l&&cr.l!=='Wikimedia Commons'?cr.l:''].filter(Boolean).map(esc);
+  if(cr.u) return 'Foto'+(parts.length?': '+parts.join(' · '):'')+` · <a href="${esc(cr.u)}" target="_blank" rel="noopener">${/wikimedia\.org/.test(cr.u)?'Wikimedia Commons':'páxina orixinal'}</a>`;
+  return parts.length?'Foto: '+parts.join(' · '):'Foto achegada para este mapa';
+}
+
+const SLOTS_D=[[3,7,23,-6],[6,52,21,4],[74,5,23,5],[72,51,24,-4],[39,3,17,2]];
+const SLOTS_M=[[3,4,44,-5],[52,3,44,4],[8,27,40,3],[54,28,40,-4]];
+function collage(list){
+  const c=$('#collage'); c.classList.remove('on');
+  if(!list||!list.length){ c.innerHTML=''; $('#title').classList.remove('col'); return; }
+  const n=narrow(), S=n?SLOTS_M:SLOTS_D;
+  c.innerHTML=list.slice(0,S.length).map((it,k)=>{const [l,tp,w,r]=S[k];return `<div class="tile" style="left:${l}%;top:${tp}%;width:${w}${n?'%':'vw'};--r:${r}deg;transition-delay:${.15+k*.12}s"><img src="${esc(it.img)}" alt=""><span>${esc(it.n)}</span></div>`}).join('');
+  $('#title').classList.add('col'); void c.offsetWidth; requestAnimationFrame(()=>c.classList.add('on'));
+}
+function show(i,fast){
+  clearTimeout(timer); idx=Math.max(0,Math.min(slides.length-1,i)); const s=slides[idx]; const ch=D.chapters[s.ci];
+  const zid=s.z || (s.p&&s.p.z) || ch.z; loadZone(zid); const z=D.zones[zid];
+  const mk=$('#mk'), card=$('#card'), title=$('#title');
+  $('#menu').classList.remove('on');
+  const pf=$('#pfull');
+  if(s.t==='photo'){
+    card.classList.remove('on'); mk.classList.remove('on'); title.classList.remove('on'); collage(null); $('#veil').classList.remove('on');
+    pf.classList.remove('on'); pf.style.setProperty('--d',dur(s)/1000+'s'); pf.querySelector('img').src=s.img;
+    pf.querySelector('.eb').textContent=s.eyebrow||''; pf.querySelector('h2').textContent=s.h; pf.querySelector('p').textContent=s.p||''; pf.querySelector('small').textContent=s.cr||'';
+    void pf.offsetWidth; pf.classList.add('on');
+  } else pf.classList.remove('on');
+  if(s.t==='photo'){ /* done */ }
+  else if(s.t==='title'){
+    card.classList.remove('on'); mk.classList.remove('on');
+    camera(z,null,null,1,fast); $('#veil').classList.add('on');
+    title.querySelector('.eb').textContent=s.eyebrow||''; title.querySelector('h1').textContent=s.h; title.querySelector('p').textContent=s.p||'';
+    title.classList.remove('on'); void title.offsetWidth; title.classList.add('on'); collage(s.col);
+  }else{
+    const p=s.p; title.classList.remove('on'); $('#veil').classList.remove('on'); collage(null);
+    const sc=camera(z,p.x,p.y,s.zoom||2.4,fast);
+    const r=26/sc; Object.assign(mk.style,{left:(p.x-r)+'px',top:(p.y-r)+'px',width:2*r+'px',height:2*r+'px',borderWidth:(3/sc)+'px'});
+    mk.classList.add('on');
+    const n=ch.slides.filter(x=>!x.t), k=n.indexOf(ch.slides[s.si])+1;
+    card.classList.remove('on');
+    card.querySelector('.in').innerHTML=`<div class="ph">${p.img?`<img src="${esc(p.img)}" alt="${esc(p.n)}" onload="if(this.naturalHeight>this.naturalWidth*1.05)this.classList.add('tall')">`:''}${s.chip?`<span class="chip">${esc(s.chip)}</span>`:''}</div><div class="bd"><span class="num">${k} / ${n.length}</span><div class="kind">${esc(p.c)}</div><h2>${esc(p.n)}</h2><p>${esc(s.txt)}</p>${p.img?`<div class="cr">${credit(p)}</div>`:''}</div>`;
+    setTimeout(()=>card.classList.add('on'),fast?50:900);
+  }
+  $('#chap').textContent=ch.name;
+  // preload next image
+  const nx=slides[idx+1]; const nimg=nx&&(nx.t==='photo'?nx.img:(nx.p&&nx.p.img)); if(nimg){ const im=new Image(); im.src=nimg; }
+  drawProg(); elapsed=0; t0=performance.now(); if(playing) schedule();
+  try{ history.replaceState(null,'','#'+ch.id); }catch(e){}
+}
+function dur(s){ return (s.dur|| (s.t==='title'?8:10))*1000; }
+function schedule(){ clearTimeout(timer); const rem=dur(slides[idx])-elapsed; timer=setTimeout(()=>{ if(idx<slides.length-1) show(idx+1); else { setPlay(false); } }, Math.max(0,rem)); }
+function setPlay(v){
+  playing=v; const b=$('#bPlay');
+  b.innerHTML=v?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  b.setAttribute('aria-label',v?'Pausa':'Continuar');
+  if(v){ t0=performance.now(); schedule(); } else { clearTimeout(timer); elapsed+=performance.now()-t0; }
+}
+function drawProg(){
+  $('#prog').innerHTML=D.chapters.map((c,ci)=>{
+    if(!c.slides.length) return `<div class="seg off" title="${esc(c.name)} (en preparación)"><i></i></div>`;
+    const first=slides.findIndex(s=>s.ci===ci);
+    return `<div class="seg" data-go="${first}" title="${esc(c.name)}">${c.slides.map((s,si)=>{const g=first+si;return `<i class="${g<idx?'done':g===idx?'cur':''}"></i>`}).join('')}</div>`;
+  }).join('');
+}
+function tick(){ const cur=document.querySelector('#prog i.cur'); if(cur){ const e=playing?elapsed+performance.now()-t0:elapsed; cur.style.setProperty('--p',Math.min(1,e/dur(slides[idx]))); } requestAnimationFrame(tick); }
+requestAnimationFrame(tick);
+function goChapter(ci){ const i=slides.findIndex(s=>s.ci===ci); if(i>=0){ $('#start').hidden=true; setPlay(true); show(i); } }
+function buildMenu(){
+  $('#menu').innerHTML=D.chapters.map((c,ci)=>`<button ${c.slides.length?'':'disabled'} data-ch="${ci}"><span class="n">${ci||'▶'}</span><span><b>${esc(c.name)}</b><small>${c.slides.length?esc(c.sub):'En preparación'}</small></span></button>`).join('');
+  $('#startOpts').innerHTML=`<button class="btn main" data-ch="0">▶ Comezar o percorrido</button>`+D.chapters.slice(1).map((c,k)=>c.slides.length?`<button class="btn" data-ch="${k+1}">${esc(c.short)}</button>`:'').join('');
+}
+buildMenu();
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-ch]'); if(b&&!b.disabled) goChapter(+b.dataset.ch);});
+$('#startOpts').addEventListener('click',e=>{const b=e.target.closest('[data-ch]'); if(b){ goChapter(+b.dataset.ch); }});
+$('#prog').addEventListener('click',e=>{const s=e.target.closest('[data-go]'); if(s) show(+s.dataset.go);});
+$('#bPrev').onclick=()=>show(idx-1);
+$('#bNext').onclick=()=>show(idx+1);
+$('#bPlay').onclick=()=>setPlay(!playing);
+$('#bMenu').onclick=e=>{e.stopPropagation(); $('#menu').classList.toggle('on');};
+stage.addEventListener('click',e=>{ if(!e.target.closest('#menu,#bMenu')) $('#menu').classList.remove('on'); });
+$('#bFs').onclick=()=>{ const d=document.documentElement; try{ if(document.fullscreenElement) document.exitFullscreen(); else (d.requestFullscreen||d.webkitRequestFullscreen).call(d).catch?.(()=>{}); }catch(e){} };
+addEventListener('keydown',e=>{ if(e.key==='ArrowRight') show(idx+1); else if(e.key==='ArrowLeft') show(idx-1); else if(e.key===' '){ e.preventDefault(); setPlay(!playing); } });
+addEventListener('resize',()=>{ clearTimeout(window._rz); window._rz=setTimeout(()=>{ const s=slides[idx]; const z=D.zones[curZone]; if(s.t==='title'||s.t==='photo') camera(z,null,null,1,true); else camera(z,s.p.x,s.p.y,s.zoom||2.4,true); },150); });
+// start: background map + start box; deep link to a chapter
+playing=false; loadZone('alta'); camera(D.zones.alta,null,null,1,true); $('#veil').classList.add('on'); drawProg();
+const hc=D.chapters.findIndex(c=>'#'+c.id===location.hash);
+if(hc>0 && D.chapters[hc].slides.length){ /* keep start box but highlight */ }
+</script>
+</body>
+</html>

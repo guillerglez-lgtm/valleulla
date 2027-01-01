@@ -872,7 +872,7 @@ function refreshUI(){
     x+=`</div><p class="hint">${cats.size?'Os lugares escollidos parpadean no mapa.':'Toca unha categoría para resaltala no mapa.'}</p>`;
     const list=ps.filter(p=>!cats.size||cats.has(catOf(p.k)?.k)).sort((a,b)=>a.n.localeCompare(b.n,'gl'));
     x+=`<h2>${curMun?esc(z.muns.find(m=>m.s===curMun).n):'Lugares da zona'} · ${list.length}</h2><div id="list">`;
-    for(const p of list) x+=`<button data-poi="${p.id}">${p.img&&p.img.length?`<img class="th" src="${esc(p.img[0])}" alt="" loading="lazy">`:`<span class="th">${esc((KL[p.k]||'').split(' ')[0])}</span>`}<span><b>${esc(p.n)}</b><small>${esc(p.kl||KL[p.k]||'')} · ${esc(p.loc||p.c)}</small></span></button>`;
+    for(const p of list) x+=`<button data-poi="${p.id}">${p.img&&p.img.length?`<img class="th" src="${esc(p.img[0])}" alt="" loading="lazy">`:`<span class="th">${esc((p.kl||KL[p.k]||'').split(' ')[0])}</span>`}<span><b>${esc(p.n)}</b><small>${esc(p.kl||KL[p.k]||'')} · ${esc(p.loc||p.c)}</small></span></button>`;
     x+=`</div>`;
     x+=`<button class="crbtn" onclick="openCredits()">Créditos das fotos e fontes</button>`;
     if(scene==='alta'&&B.art) x+=`<h2>O Ulla pintado</h2><button class="art" id="artBtn"><img src="${esc(B.art.f)}" alt="${esc(B.art.t)}" loading="lazy"><div><b>${esc(B.art.t)}</b><br>${esc(B.art.d)}<br><span style="color:var(--muted)">Cadro de Guillermo González</span></div></button>`;
@@ -907,9 +907,9 @@ const MUNIDX=B.zones.flatMap(z=>z.muns.map(m=>({z:z.id,s:m.s,n:m.n})));
 q.addEventListener('input',()=>{
   const t=fold(q.value.trim()); if(t.length<2){res.classList.remove('on');res.innerHTML='';return}
   const ms=MUNIDX.filter(m=>fold(m.n).includes(t)).slice(0,5);
-  const ps=ALLP.filter(p=>fold(p.n).includes(t)||fold(p.c).includes(t)).slice(0,25);
+  const ps=ALLP.filter(p=>fold(p.n).includes(t)||fold(p.c).includes(t)||(p.loc&&fold(p.loc).includes(t))).slice(0,25);
   let h=ms.map(m=>`<button data-rm="${m.z}|${m.s}"><span><b>${esc(m.n)}</b><small>Concello · ${esc(ZB[m.z].name)}</small></span></button>`).join('');
-  h+=ps.map(p=>`<button data-rp="${p.id}"><span><b>${esc(p.n)}</b><small>${esc(KL[p.k]||'')} · ${esc(p.c)}</small></span></button>`).join('');
+  h+=ps.map(p=>`<button data-rp="${p.id}"><span><b>${esc(p.n)}</b><small>${esc(p.kl||KL[p.k]||'')} · ${esc(p.loc||p.c)}</small></span></button>`).join('');
   res.innerHTML=h||'<p class="hint" style="padding:6px 10px">Non hai resultados.</p>'; res.classList.add('on');
 });
 res.addEventListener('click',e=>{
